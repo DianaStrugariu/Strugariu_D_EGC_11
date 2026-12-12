@@ -30,17 +30,21 @@ void main()
     
     // P4: fara normalize, normala interpolata e mai scurta decat 1 spre mijlocul triunghiurilor, deci
     // dot(N, L) scade si pe sfera cu 8 x 4 fete apare un model de placi.
+    // P6: ambientala modeleaza lumina indirecta, reflectata de pereti si cer, care nu vine de la lampa,
+    // deci nu depinde de distanta pana la ea.
     vec3 N = normalize(vNormal);
     vec3 L = normalize(uLightPos - vWorldPos);
     vec3 V = normalize(uViewPos - vWorldPos);
     float diffuse = max(dot(N, L), 0.0);
-    vec3 color = uKa * vBase + uKd * diffuse * vBase * uLightColor;
+    float specular = 0.0;
     if (diffuse > 0.0)
     {
-        vec3 R = reflect(-L, N);
-        float specular = pow(max(dot(R, V), 0.0), uShininess);
-        color += uKs * specular * uLightColor;
+        if (uBlinn) specular = pow(max(dot(N, normalize(L + V)), 0.0), 4.0 * uShininess);
+        else        specular = pow(max(dot(reflect(-L, N), V), 0.0), uShininess);
     }
+    float d = length(uLightPos - vWorldPos);
+    float att = 1.0 / (uAttenuation.x + uAttenuation.y * d + uAttenuation.z * d * d);
+    vec3 color = uKa * vBase + att * (uKd * diffuse * vBase + uKs * specular) * uLightColor;
 
     // TODO 8.6* (facultativ): (a) cu uBlinn = true, specular = pow(max(dot(N, H), 0.0), 4.0 * uShininess),
     //   unde H = normalize(L + V); (b) atenuarea 1 / (kc + kl * d + kq * d * d), cu (kc, kl, kq) = uAttenuation,
