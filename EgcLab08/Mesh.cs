@@ -142,19 +142,27 @@ public sealed class Mesh : IDisposable
         //      adunată la normals[a], normals[b] și normals[c];
         //   3. pentru fiecare vârf: SetNormal(v, normals[v] / lungimea lui) (atenție la lungimea 0).
         //   Până atunci, toate normalele sunt "în sus":
-        for (int v = 0; v < VertexCount; v++) SetNormal(v, Vector3.UnitY);
-        if (!_warned)
+
+        // P5: cubul cu 8 varfuri are varfuri comune fetelor, deci normala mediata e in diagonala si muchiile
+        // dispar; se schimba forma (24 de varfuri, 4 pe fata, ca la Shapes.Cube), nu functia.
+        Vector3[] normals = new Vector3[VertexCount];
+        for (int t = 0; t < Indices.Length; t += 3)
         {
-            _warned = true;
-            ConsolePanel.PrintMessage("Mesh.ComputeNormals: toate normalele sunt (0, 1, 0) – TODO 8.5");
+            int a = (int)Indices[t], b = (int)Indices[t + 1], c = (int)Indices[t + 2];
+            Vector3 pa = GetPosition(a), pb = GetPosition(b), pc = GetPosition(c);
+            Vector3 face = Vector3.Cross(pb - pa, pc - pa);   // lungimea = dublul ariei
+            normals[a] += face; normals[b] += face; normals[c] += face;
+        }
+        for (int v = 0; v < VertexCount; v++)
+        {
+            float len = normals[v].Length;
+            SetNormal(v, len > 0 ? normals[v] / len : Vector3.UnitY);
         }
 
         UpdateVertices();
     }
 
-    private static bool _warned;
 
-    /// <summary>Copiază din nou tabloul Vertices (RAM) în VBO (memoria GPU).</summary>
     public void UpdateVertices()
     {
         GL.BindBuffer(BufferTarget.ArrayBuffer, _vbo);
