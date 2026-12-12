@@ -50,6 +50,8 @@ void main()
     //   specular = pow(max(dot(R, V), 0.0), uShininess), doar daca diffuse > 0.0;
     //   color += uKs * specular * uLightColor.
 
+    // P3: pata e mica, iar Gouraud calculeaza lumina doar in varfuri; la 8 x 4 fete, cand pata cade intre
+    // varfuri, valorile din varfuri sunt mici si interpolarea o rateaza.
     vec3 V = normalize(uViewPos - P);
     vec3 R = reflect(-L, N);
     if (diffuse > 0.0)
